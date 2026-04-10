@@ -1,0 +1,16 @@
+Para limpiar el caché del navegador ctrl+F5
+
+dirección del sitio:
+https://tiendaonline.frankomoreno.com/
+
+Inicio de sesión administrador:
+
+correo: admin@tienda.com
+contraseña: password
+
+Cómo usar GitHub?
+https://www.youtube.com/watch?v=44ziZ12rJwU
+
+Conectar Visual Studio Code con GitHub
+https://www.youtube.com/watch?v=M9EuntHcQVo
+
