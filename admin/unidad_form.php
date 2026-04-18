@@ -26,23 +26,41 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     if (empty($nombre) || empty($n_corto)) {
         $error = 'Todos los campos son obligatorios.';
-    } else {
-        if ($edit > 0) {
-            $stmt = $conn->prepare("UPDATE unidades SET nombre = ?, n_corto = ? WHERE id_unidad = ?");
-            $stmt->bind_param("ssi", $nombre, $n_corto, $edit);
-        } else {
-            $stmt = $conn->prepare("INSERT INTO unidades (nombre, n_corto) VALUES (?, ?)");
-            $stmt->bind_param("ss", $nombre, $n_corto);
-        }
+    } 
+    elseif (!preg_match('/[a-zA-Z0-9]/', $nombre) || !preg_match('/[a-zA-Z0-9]/', $n_corto)) {
+        $error = 'Tanto el nombre como la abreviatura deben contener al menos una letra o un número.';
+    } 
+    else {
+        $check_sql = "SELECT nombre, n_corto FROM unidades WHERE (nombre = ? OR n_corto = ?) AND id_unidad != ? LIMIT 1";
+        $check_stmt = $conn->prepare($check_sql);
+        $check_stmt->bind_param("ssi", $nombre, $n_corto, $edit);
+        $check_stmt->execute();
+        $check_result = $check_stmt->get_result();
 
-        if ($stmt->execute()) {
-            $_SESSION['mensaje'] = $edit > 0 ? "Unidad actualizada." : "Unidad agregada.";
-            $_SESSION['mensaje_tipo'] = 'exito';
-            header('Location: unidades.php');
-            exit;
+        if ($check_result->num_rows > 0) {
+            $existente = $check_result->fetch_assoc();
+            $existente_nombre = htmlspecialchars($existente['nombre']);
+            $existente_corto = htmlspecialchars($existente['n_corto']);
+            
+            $error = "Ya existe una unidad con estos datos: [Nombre: $existente_nombre] y [Abreviatura: $existente_corto].";
         } else {
-            $error = "Error al guardar: " . $stmt->error;
+            if ($edit > 0) {
+                $stmt = $conn->prepare("UPDATE unidades SET nombre = ?, n_corto = ? WHERE id_unidad = ?");
+                $stmt->bind_param("ssi", $nombre, $n_corto, $edit);
+            } else {
+                $stmt = $conn->prepare("INSERT INTO unidades (nombre, n_corto) VALUES (?, ?)");
+                $stmt->bind_param("ss", $nombre, $n_corto);
+            }
+            if ($stmt->execute()) {
+                $_SESSION['mensaje'] = $edit > 0 ? "Unidad actualizada correctamente." : "Unidad agregada correctamente.";
+                $_SESSION['mensaje_tipo'] = 'exito';
+                header('Location: unidades.php');
+                exit;
+            } else {
+                $error = "Error crítico al guardar: " . $stmt->error;
+            }
         }
+        $check_stmt->close();
     }
 }
 ?>

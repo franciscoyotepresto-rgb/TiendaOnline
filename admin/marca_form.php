@@ -22,29 +22,46 @@ if ($edit > 0) {
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $nombre = trim($_POST['nombre']);
+    $nombre = trim($_POST['nombre']); // Limpiamos espacios
 
+    // 1. VALIDACIÓN DE CONTENIDO (Caja Blanca)
+    // Buscamos que contenga al menos un carácter alfanumérico
     if (empty($nombre)) {
         $error = 'El nombre de la marca es obligatorio.';
+    } elseif (!preg_match('/[a-zA-Z0-9]/', $nombre)) {
+        // Bloquea si son solo símbolos como "!!!" o "###"
+        $error = 'El nombre debe contener al menos una letra o un número.';
     } else {
-        if ($edit > 0) {
-            // Actualizar
-            $stmt = $conn->prepare("UPDATE marcas SET nombre = ? WHERE id_marca = ?");
-            $stmt->bind_param("si", $nombre, $edit);
-        } else {
-            // Insertar nueva
-            $stmt = $conn->prepare("INSERT INTO marcas (nombre) VALUES (?)");
-            $stmt->bind_param("s", $nombre);
-        }
+        // 2. PREVENCIÓN DE ERROR 500 (Duplicados)
+        // Consultamos antes de insertar para evitar que la BD truene el servidor
+        $check_sql = "SELECT id_marca FROM marcas WHERE nombre = ? AND id_marca != ?";
+        $check_stmt = $conn->prepare($check_sql);
+        $check_stmt->bind_param("si", $nombre, $edit);
+        $check_stmt->execute();
+        $check_result = $check_stmt->get_result();
 
-        if ($stmt->execute()) {
-            $_SESSION['mensaje'] = $edit > 0 ? "Marca actualizada correctamente." : "Marca agregada correctamente.";
-            $_SESSION['mensaje_tipo'] = 'exito';
-            header('Location: marcas.php');
-            exit;
+        if ($check_result->num_rows > 0) {
+            $error = "La marca '$nombre' ya existe. Intenta con otro nombre.";
         } else {
-            $error = "Error al guardar: " . $stmt->error;
+            // 3. GUARDADO SEGURO
+            if ($edit > 0) {
+                $stmt = $conn->prepare("UPDATE marcas SET nombre = ? WHERE id_marca = ?");
+                $stmt->bind_param("si", $nombre, $edit);
+            } else {
+                $stmt = $conn->prepare("INSERT INTO marcas (nombre) VALUES (?)");
+                $stmt->bind_param("s", $nombre);
+            }
+
+            if ($stmt->execute()) {
+                $_SESSION['mensaje'] = $edit > 0 ? "Marca actualizada correctamente." : "Marca agregada correctamente.";
+                $_SESSION['mensaje_tipo'] = 'exito';
+                header('Location: marcas.php');
+                exit;
+            } else {
+                $error = "Error al procesar la solicitud: " . $stmt->error;
+            }
         }
+        $check_stmt->close();
     }
 }
 ?>

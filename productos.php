@@ -116,11 +116,28 @@ include 'header.php';
                         <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Especificaciones Técnicas</h4>
                         <p id="modalEspecificaciones" class="text-slate-600 text-sm leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100"></p>
                     </div>
+                    <div class="mb-6">
+                        <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Opiniones de clientes</h4>
+                        <div class="flex items-center gap-4 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <div class="flex items-center gap-1">
+                                <span class="text-blue-600">👍</span>
+                                <span id="productoLikes" class="font-bold text-slate-700 text-sm">0</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="text-red-500">👎</span>
+                                <span id="productoDislikes" class="font-bold text-slate-700 text-sm">0</span>
+                            </div>
+                        </div>
+                        
+                        <div id="productoResenas" class="max-h-40 overflow-y-auto space-y-3 pr-2 custom-scrollbar">
+                            <ul id="listaResenas" class="text-xs text-slate-500 space-y-2">
+                                </ul>
+                        </div>
+                    </div>
 
                     <a href="#" id="modalCarritoLink" class="block w-full bg-blue-600 hover:bg-blue-700 text-white text-center py-4 rounded-2xl font-black transition-all shadow-xl shadow-blue-100">
                         AÑADIR AL CARRITO
                     </a>
-                    
                     <button onclick="cerrarModal()" class="block w-full mt-4 text-slate-400 text-xs font-bold hover:text-slate-600 transition uppercase tracking-widest">
                         Cerrar Ventana
                     </button>

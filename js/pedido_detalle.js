@@ -82,7 +82,8 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    closeModal.onclick = () => modal.style.display = 'none';
+    //closeModal.onclick = () => modal.style.display = 'none';
+    //estaba marcando error en la consola al ir al detalle de pedidos
     window.onclick = (event) => { if (event.target == modal) modal.style.display = 'none'; };
 
     guardarBtn.addEventListener('click', function() {

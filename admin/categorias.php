@@ -2,89 +2,79 @@
 require_once '../config.php';
 requireAdmin();
 
-// Procesar acciones (Lógica original intacta)
-if (isset($_POST['accion'])) {
-    $accion = $_POST['accion'];
-    $id = isset($_POST['id_categoria']) ? intval($_POST['id_categoria']) : 0;
-    $descripcion = trim($_POST['descripcion']);
+// Procesar eliminación
+if (isset($_GET['delete'])) {
+    $id = intval($_GET['delete']);
+    $check = $conn->prepare("SELECT COUNT(*) FROM productos WHERE id_categoria = ?");
+    $check->bind_param("i", $id);
+    $check->execute();
+    $check->bind_result($count);
+    $check->fetch();
+    $check->close();
 
-    if ($accion == 'agregar' && !empty($descripcion)) {
-        $stmt = $conn->prepare("INSERT INTO categorias (descripcion) VALUES (?)");
-        $stmt->bind_param("s", $descripcion);
-        $stmt->execute();
-    } elseif ($accion == 'editar' && $id > 0 && !empty($descripcion)) {
-        $stmt = $conn->prepare("UPDATE categorias SET descripcion = ? WHERE id_categoria = ?");
-        $stmt->bind_param("si", $descripcion, $id);
-        $stmt->execute();
-    } elseif ($accion == 'eliminar' && $id > 0) {
-        $check = $conn->prepare("SELECT COUNT(*) FROM productos WHERE id_categoria = ?");
-        $check->bind_param("i", $id);
-        $check->execute();
-        $check->bind_result($count);
-        $check->fetch();
-        $check->close();
-        if ($count == 0) {
-            $stmt = $conn->prepare("DELETE FROM categorias WHERE id_categoria = ?");
-            $stmt->bind_param("i", $id);
-            $stmt->execute();
+    if ($count > 0) {
+        $_SESSION['mensaje'] = "No se puede eliminar la categoría porque tiene productos asociados.";
+        $_SESSION['mensaje_tipo'] = 'error';
+    } else {
+        $stmt = $conn->prepare("DELETE FROM categorias WHERE id_categoria = ?");
+        $stmt->bind_param("i", $id);
+        if ($stmt->execute()) {
+            $_SESSION['mensaje'] = "Categoría eliminada con éxito.";
+            $_SESSION['mensaje_tipo'] = 'exito';
         }
+        $stmt->close();
     }
+    header('Location: categorias.php');
+    exit;
 }
 
-$categorias = $conn->query("SELECT * FROM categorias ORDER BY descripcion");
+$result = $conn->query("SELECT * FROM categorias ORDER BY descripcion ASC");
+include 'header_admin.php';
 ?>
 
-<?php include 'header_admin.php'; ?>
+<div class="max-w-4xl mx-auto">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+            <h1 class="text-3xl font-black text-slate-800 uppercase tracking-tighter">Categorías</h1>
+            <p class="text-slate-500 text-sm">Gestión del catálogo de productos</p>
+        </div>
+        <a href="categoria_form.php" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition text-center">
+            + Nueva Categoría
+        </a>
+    </div>
 
-<div class="mb-8">
-    <h2 class="text-3xl font-bold text-gray-800">Categorías</h2>
-    <p class="text-gray-500 text-sm">Organiza tus productos por grupos para facilitar la navegación.</p>
-</div>
+    <?php if (isset($_SESSION['mensaje'])): ?>
+        <div class="mb-6 p-4 rounded-lg <?php echo $_SESSION['mensaje_tipo'] == 'exito' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'; ?> font-bold text-sm">
+            <?php echo $_SESSION['mensaje']; unset($_SESSION['mensaje'], $_SESSION['mensaje_tipo']); ?>
+        </div>
+    <?php endif; ?>
 
-<div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-8">
-    <form method="post" class="flex flex-col md:flex-row gap-4">
-        <input type="hidden" name="accion" value="agregar">
-        <input type="text" name="descripcion" placeholder="Nueva categoría (ej. Aceros, Herramientas)" required
-               class="flex-1 px-4 py-2 bg-slate-50 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all">
-        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg transition shadow-md">
-            + Agregar Categoría
-        </button>
-    </form>
-</div>
-
-<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-    <div class="overflow-x-auto">
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
         <table class="w-full text-left border-collapse">
-            <thead>
-                <tr class="bg-slate-50 border-b border-gray-200">
-                    <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider w-24">ID</th>
-                    <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Descripción</th>
-                    <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Acciones</th>
+            <thead class="bg-slate-50 border-b border-slate-200">
+                <tr>
+                    <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase">ID</th>
+                    <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase">Descripción</th>
+                    <th class="px-6 py-4 text-xs font-bold text-slate-500 uppercase text-right">Acciones</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
-                <?php while ($row = $categorias->fetch_assoc()): ?>
-                <tr class="hover:bg-slate-50 transition-colors">
-                    <td class="px-6 py-4 text-sm font-mono text-gray-400">#<?php echo $row['id_categoria']; ?></td>
-                    <td class="px-6 py-4">
-                        <form method="post" class="flex gap-2">
-                            <input type="hidden" name="accion" value="editar">
-                            <input type="hidden" name="id_categoria" value="<?php echo $row['id_categoria']; ?>">
-                            <input type="text" name="descripcion" value="<?php echo htmlspecialchars($row['descripcion']); ?>" required
-                                   class="px-3 py-1 bg-transparent border-b border-transparent focus:border-blue-500 focus:bg-white rounded outline-none transition-all w-full md:w-64 font-medium text-gray-800">
-                            <button type="submit" class="text-xs text-blue-600 font-bold hover:underline">Actualizar</button>
-                        </form>
-                    </td>
-                    <td class="px-6 py-4 text-right">
-                        <form method="post" onsubmit="return confirm('¿Eliminar categoría?');" class="inline">
-                            <input type="hidden" name="accion" value="eliminar">
-                            <input type="hidden" name="id_categoria" value="<?php echo $row['id_categoria']; ?>">
-                            <button type="submit" class="text-red-500 hover:text-red-700 text-sm p-2 transition">
+            <tbody class="divide-y divide-slate-100">
+                <?php while ($row = $result->fetch_assoc()): ?>
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-6 py-4 text-sm font-mono text-slate-400">#<?php echo $row['id_categoria']; ?></td>
+                        <td class="px-6 py-4 text-sm font-semibold text-slate-800"><?php echo htmlspecialchars($row['descripcion']); ?></td>
+                        <td class="px-6 py-4 text-right space-x-2">
+                            <a href="categoria_form.php?edit=<?php echo $row['id_categoria']; ?>" 
+                               class="inline-flex items-center px-3 py-1.5 bg-white border border-slate-300 text-slate-700 text-xs font-bold rounded-md hover:bg-slate-50 transition shadow-sm">
+                                ✏️ Editar
+                            </a>
+                            <a href="categorias.php?delete=<?php echo $row['id_categoria']; ?>" 
+                               onclick="return confirm('¿Seguro que deseas eliminar esta categoría?');"
+                               class="inline-flex items-center px-3 py-1.5 bg-white border border-red-200 text-red-600 text-xs font-bold rounded-md hover:bg-red-50 transition shadow-sm">
                                 🗑️ Eliminar
-                            </button>
-                        </form>
-                    </td>
-                </tr>
+                            </a>
+                        </td>
+                    </tr>
                 <?php endwhile; ?>
             </tbody>
         </table>

@@ -18,6 +18,41 @@ document.addEventListener('DOMContentLoaded', function() {
         const specs = producto.especificaciones ? producto.especificaciones : "Sin especificaciones adicionales.";
         document.getElementById('modalEspecificaciones').innerText = specs;
 
+        // --- NUEVO BLOQUE DE RESEÑAS ---
+        const lista = document.getElementById('listaResenas');
+        lista.innerHTML = '<li class="animate-pulse">Cargando opiniones...</li>';
+
+        // Llamada al servidor para obtener likes y reseñas
+        fetch('ajax_opiniones.php?id=' + encodeURIComponent(producto.id_producto))
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('productoLikes').innerText = data.likes || 0;
+                document.getElementById('productoDislikes').innerText = data.dislikes || 0;
+                
+                lista.innerHTML = '';
+                if (data.resenas && data.resenas.length > 0) {
+                    data.resenas.forEach(r => {
+                        const li = document.createElement('li');
+                        li.className = "bg-slate-50 p-3 rounded-lg border-l-4 border-blue-500";
+                        li.innerHTML = `
+                            <div class="flex justify-between mb-1">
+                                <span class="font-bold text-slate-700">${r.usuario}</span>
+                                <span class="text-[9px] text-slate-400">${r.fecha}</span>
+                            </div>
+                            <p class="italic text-slate-600">"${r.comentario}"</p>
+                        `;
+                        lista.appendChild(li);
+                    });
+                } else {
+                    lista.innerHTML = '<li class="text-slate-400 italic">Este producto aún no tiene reseñas.</li>';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                lista.innerHTML = '<li>Error al cargar reseñas.</li>';
+            });
+         // --- FIN BLOQUE RESEÑAS ---
+
         // 2. CORRECCIÓN CLAVE: Configurar el enlace del carrito
         // Usamos exactamente el mismo parámetro 'add' que funciona en la tarjeta
         const btnCarrito = document.getElementById('modalCarritoLink');
